@@ -34,14 +34,14 @@ This is a **simplified arcade interpretation** of American scholastic wrestling,
 - `src/game/rules.ts`: pure rules/constants suitable for unit tests.
 - `src/game/Shared.ts`: UI widgets and asset helpers.
 - `public/assets/art`: standalone consistent PNG arena and wrestler poses used by the game. Blue/red share the same drawing system; SVG source files are also included.
-- `public/assets/audio`: original synthesized WAV effects; replace with licensed audio as desired.
+- `public/assets/audio`: WAV effects and MP3 crowd reactions; replace with licensed audio as desired.
 - `public/assets/concept-reference.png`: initial AI-generated visual concept (reference only; not used in game).
 
 The in-game graphics are original artwork, not the generated collage. The assets are easy to edit in Inkscape or VS Code. No official team logo or third-party artwork is bundled.
 
 ## Art and sound replacement
 
-Keep file names and approximate centers unchanged (`blue-neutral.png`, etc.) when replacing artwork; `MatchScene.ts` sets positions and display dimensions. Existing WAV filenames can be replaced in kind.
+Keep file names and approximate centers unchanged (`blue-neutral.png`, etc.) when replacing artwork; `MatchScene.ts` sets positions and display dimensions. Replace audio files in kind, keeping their names and formats unchanged.
 
 ## Deployment
 

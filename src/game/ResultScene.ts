@@ -5,7 +5,7 @@ export class ResultScene extends Phaser.Scene{
  constructor(){super('Result');}
  create(data:{result:MatchResult,player:number,opponent:number,pin:boolean}){
  const win=data.result==='win'; this.add.image(480,270,'arena').setDisplaySize(960,540);this.add.rectangle(480,270,960,540,0x04142c,.75);
- if(win){this.add.image(195,260,'blue-victory').setDisplaySize(250,255);safeSound(this,'victory');}
+ if(win){this.add.image(195,260,'blue-victory').setDisplaySize(250,255);if(!data.pin)safeSound(this,'victory');}
  else{this.add.image(195,280,'blue-defeat').setDisplaySize(225,230);safeSound(this,'lose');}
  label(this,620,145,win?'PANTHERS WIN!':data.result==='draw'?'IT’S A TIE!':'TRY AGAIN!',52,win?C.gold:C.white);
  label(this,620,226,win?'LIGHTNING FAST TAKEDOWN!':'BACK TO THE MAT!',26,'#ffffff');

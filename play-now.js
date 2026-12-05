@@ -4,7 +4,9 @@ const images={}, sounds={};
 for(const color of ['blue','red']) for(const pose of ['neutral','shoot','defend','top','bottom','victory']){const k=`${color}-${pose}`;images[k]=new Image();images[k].src=`./public/assets/art/${k}.png`;}
 images['blue-defeat']=new Image();images['blue-defeat'].src='./public/assets/art/blue-defeat.png';
 images.arena=new Image();images.arena.src='./public/assets/art/arena.png';
-for(const k of ['whistle','shoot','score','defend','escape','victory','lose']){sounds[k]=new Audio(`./public/assets/audio/${k}.wav`);sounds[k].volume=.35;}
+for(const k of ['whistle','shoot','score','defend','escape']){sounds[k]=new Audio(`./public/assets/audio/${k}.wav`);sounds[k].volume=.35;}
+sounds.victory=new Audio('./public/assets/audio/cheer-and-applause.mp3');sounds.victory.volume=.35;
+sounds.lose=new Audio('./public/assets/audio/crowd-disappointment.mp3');sounds.lose.volume=.35;
 function audio(k){try{sounds[k].currentTime=0;sounds[k].play().catch(()=>{});}catch{}}
 let mode='title',state='neutral',p=0,o=0,remaining=45,nextAttack=0,threatUntil=0,busyUntil=0,pinAt=0,groundUntil=0,playerPose='neutral',oppPose='neutral',message='',messageUntil=0,clock=0,last=performance.now(),pin=false;
 const buttons=[{key:'shoot',name:'SHOOT',x:72,w:240},{key:'defend',name:'DEFEND',x:360,w:240},{key:'escape',name:'ESCAPE',x:648,w:240}];

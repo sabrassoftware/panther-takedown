@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import {button,label,sponsorFooter,header,safeSound} from './Shared';
 export class TitleScene extends Phaser.Scene{
  constructor(){super('Title');}
- preload(){this.load.image('arena','assets/art/arena.png');this.load.image('blue-defeat','assets/art/blue-defeat.png');for(const pose of ['neutral','shoot','defend','top','bottom','victory']){this.load.image(`blue-${pose}`,`assets/art/blue-${pose}.png`);this.load.image(`red-${pose}`,`assets/art/red-${pose}.png`);}for(const key of ['whistle','shoot','score','defend','escape','victory','lose'])this.load.audio(key,`assets/audio/${key}.wav`);}
+ preload(){this.load.image('arena','assets/art/arena.png');this.load.image('blue-defeat','assets/art/blue-defeat.png');for(const pose of ['neutral','shoot','defend','top','bottom','victory']){this.load.image(`blue-${pose}`,`assets/art/blue-${pose}.png`);this.load.image(`red-${pose}`,`assets/art/red-${pose}.png`);}for(const key of ['whistle','shoot','score','defend','escape'])this.load.audio(key,`assets/audio/${key}.wav`);this.load.audio('victory','assets/audio/cheer-and-applause.mp3');this.load.audio('lose','assets/audio/crowd-disappointment.mp3');}
  create(){
  this.add.image(480,270,'arena').setDisplaySize(960,540);
  this.add.rectangle(480,270,960,540,0x04142c,.67);
