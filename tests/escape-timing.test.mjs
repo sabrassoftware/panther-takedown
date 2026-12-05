@@ -1,0 +1,145 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+const source=fs.readFileSync(new URL('../src/game/MatchScene.ts',import.meta.url),'utf8');
+const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+const exports={};
+const random={value:0};
+vm.runInNewContext(compiled,{exports,Math:{random:()=>random.value},require(name){
+ if(name==='phaser')return {default:{Scene:class {}}};
+ if(name==='./Shared')return {safeSound(){},C:{gold:'#fff'}};
+ if(name==='./rules')return {TAKEDOWN_POINTS:3,ESCAPE_POINTS:1};
+ throw new Error(`Unexpected import: ${name}`);
+}});
+const match=exports.MatchScene.prototype;
+
+function matchAfterTakedown(){
+ const callbacks=[];
+ const sprite={setPosition(){}};
+ const scene={finished:false,busy:false,state:'neutral',threat:false,rival:0,player:0,cooldownUntil:0,
+  time:{now:1000,delayedCall(delay,callback){callbacks.push({delay,callback});}},
+  pose(){},flashText(){},refresh(){},playerSprite:sprite,opponentSprite:sprite,
+  hintLabel:{setText(){}},tweens:{add(){}},setNeutral(){this.state='neutral';}};
+ match.startThreat.call(scene);
+ scene.time.now=2100;
+ callbacks.shift().callback();
+ return {scene,callbacks};
+}
+
+test('a rival pin occurs 1.4 seconds after the takedown',()=>{
+ const {scene,callbacks}=matchAfterTakedown();
+ assert.equal(scene.groundUntil,3500);
+ scene.time.now=3499;
+ match.update.call(scene);
+ assert.equal(callbacks.length,0);
+ scene.time.now=3500;
+ match.update.call(scene);
+ assert.equal(scene.busy,true);
+ assert.equal(callbacks[0].delay,600);
+});
+
+test('an escape started before the deadline completes without a pin',()=>{
+ const {scene,callbacks}=matchAfterTakedown();
+ scene.time.now=3499;
+ match.escape.call(scene);
+ scene.time.now=3500;
+ match.update.call(scene);
+ assert.deepEqual(callbacks.map(({delay})=>delay),[500]);
+ callbacks[0].callback();
+ assert.equal(scene.state,'neutral');
+ assert.equal(scene.player,1);
+});
+
+test('an escape at the deadline is too late',()=>{
+ const {scene,callbacks}=matchAfterTakedown();
+ scene.time.now=3500;
+ match.escape.call(scene);
+ assert.equal(callbacks.length,0);
+ match.update.call(scene);
+ assert.equal(callbacks[0].delay,600);
+});
+
+function previewAfterTakedown(){
+ const callbacks=[];
+ const clock={now:1000};
+ const canvas={getContext:()=>({}),addEventListener(){}};
+ const context=vm.createContext({
+  document:{getElementById:()=>canvas},window:{addEventListener(){}},
+  Image:class {},Audio:class {play(){return Promise.resolve();}},
+  performance:{now:()=>clock.now},requestAnimationFrame(){},
+  setTimeout(callback,delay){callbacks.push({callback,delay});}
+ });
+ vm.runInContext(fs.readFileSync(new URL('../play-now.js',import.meta.url),'utf8'),context);
+ vm.runInContext("mode='game';state='neutral';busyUntil=0;threatUntil=999;update(0,1000)",context);
+ return {context,callbacks,clock};
+}
+
+test('standalone preview permits an escape started before the 1.4-second deadline',()=>{
+ const {context,callbacks,clock}=previewAfterTakedown();
+ assert.equal(vm.runInContext('groundUntil',context),2400);
+ clock.now=2399;
+ vm.runInContext("act('escape');update(0,2400)",context);
+ assert.equal(vm.runInContext('mode',context),'game');
+ assert.equal(callbacks[0].delay,520);
+ callbacks[0].callback();
+ assert.equal(vm.runInContext('state',context),'neutral');
+});
+
+test('standalone preview pins at the 1.4-second deadline',()=>{
+ const {context,callbacks,clock}=previewAfterTakedown();
+ clock.now=2400;
+ vm.runInContext("act('escape');update(0,2400)",context);
+ assert.equal(callbacks.length,0);
+ assert.equal(vm.runInContext('mode',context),'lose');
+});
+
+test('shots succeed below 65% and are blocked at the threshold',()=>{
+ for(const [roll,expected] of [[0.6499,true],[0.65,false]]){
+  random.value=roll;
+  const callbacks=[];
+  const sprite={setPosition(){return this;},setDepth(){return this;}};
+  const scene={finished:false,state:'neutral',player:0,time:{now:1000,delayedCall(delay,callback){callbacks.push(callback);}},
+   playerSprite:sprite,opponentSprite:sprite,pose(){},refresh(){},flashText(){},hintLabel:{setText(){}},tweens:{add(){}}};
+  match.shoot.call(scene);
+  callbacks.shift()();
+  assert.equal(scene.player,expected?3:0);
+  assert.equal(scene.state,expected?'playerTop':'neutral');
+ }
+});
+
+test('standalone shots use the same success threshold',()=>{
+ for(const [roll,expected] of [[0.6499,true],[0.65,false]]){
+  const {context,callbacks}=previewAfterTakedown();
+  vm.runInContext(`mode='game';state='neutral';busyUntil=0;threatUntil=0;p=0;Math.random=()=>${roll};act('shoot')`,context);
+  callbacks.shift().callback();
+  assert.equal(vm.runInContext('p',context),expected?3:0);
+  assert.equal(vm.runInContext('state',context),expected?'top':'neutral');
+ }
+});
+
+test('rival can escape a takedown or be pinned',()=>{
+ for(const [roll,escaped] of [[0.3999,true],[0.4,false]]){
+  random.value=roll;
+  const callbacks=[];
+  const scene={finished:false,state:'playerTop',rival:0,pinAt:1000,time:{now:1001,delayedCall(delay,callback){callbacks.push({delay,callback});}},
+   flashText(){},setNeutral(){this.state='neutral';}};
+  match.update.call(scene);
+  assert.equal(scene.rival,escaped?1:0);
+  assert.equal(scene.state,escaped?'neutral':'playerTop');
+  assert.equal(callbacks.length,escaped?0:1);
+  if(!escaped)assert.equal(callbacks[0].delay,900);
+ }
+});
+
+test('standalone rival escapes or is pinned at the same threshold',()=>{
+ for(const [roll,escaped] of [[0.3999,true],[0.4,false]]){
+  const {context}=previewAfterTakedown();
+  vm.runInContext(`mode='game';state='top';pinAt=1000;o=0;Math.random=()=>${roll};update(0,1001)`,context);
+  assert.equal(vm.runInContext('o',context),escaped?1:0);
+  assert.equal(vm.runInContext('state',context),escaped?'neutral':'top');
+  assert.equal(vm.runInContext('mode',context),escaped?'game':'win');
+ }
+});

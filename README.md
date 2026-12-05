@@ -23,7 +23,7 @@ npm run preview
 - **SHOOT** (keyboard **↓**): attempt a takedown in neutral. Successful takedowns score **3**.
 - **DEFEND** (keyboard **↑**): sprawl when the rival telegraphs an attack.
 - **ESCAPE** (keyboard **→**): stand up from bottom position to score **1**.
-- A successful takedown puts you in top control and triggers an arcade-fast pin opportunity. Escape quickly if taken down yourself.
+- A successful takedown puts you in top control and triggers an arcade-fast pin opportunity, but the rival may escape for 1 point. If taken down yourself, start an escape within 1.4 seconds to avoid a pin.
 - Highest points after 45 seconds wins; a pin wins immediately.
 
 This is a **simplified arcade interpretation** of American scholastic wrestling, **not** a regulation rules simulation. Timing and the automatic pin transitions are intentionally forgiving for young casual players.

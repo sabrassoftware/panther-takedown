@@ -1,6 +1,7 @@
 // Dependency-free playable browser preview. Main production source is src/game/ (Phaser + TypeScript).
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const images={}, sounds={};
+const RIVAL_ESCAPE_CHANCE=.4;
 for(const color of ['blue','red']) for(const pose of ['neutral','shoot','defend','top','bottom','victory']){const k=`${color}-${pose}`;images[k]=new Image();images[k].src=`./public/assets/art/${k}.png`;}
 images['blue-defeat']=new Image();images['blue-defeat'].src='./public/assets/art/blue-defeat.png';
 images.arena=new Image();images.arena.src='./public/assets/art/arena.png';
@@ -18,14 +19,14 @@ function reset(){mode='game';state='neutral';p=0;o=0;remaining=45;clock=0;nextAt
 function over(result,wasPin=false){mode=result;pin=wasPin;audio(result==='win'?'victory':'lose');}
 function available(key,t){return mode==='game'&&t>busyUntil&&(key==='shoot'?state==='neutral'&&!threatUntil:key==='defend'?state==='neutral'&&!!threatUntil:state==='bottom');}
 function act(key){const t=performance.now();if(mode!=='game'){if(mode==='title'||mode==='win'||mode==='lose'||mode==='draw')reset();return;}if(!available(key,t))return;
- if(key==='shoot'){busyUntil=t+1000;playerPose='shoot';oppPose='neutral';audio('shoot');setTimeout(()=>{if(mode!=='game')return;if(Math.random()<.82){p+=3;state='top';playerPose='top';oppPose='bottom';msg('TAKEDOWN! +3');audio('score');pinAt=performance.now()+1000;}else{msg('SHOT BLOCKED!');playerPose='neutral';}busyUntil=performance.now()+350;nextAttack=performance.now()+2400;},480);}
+ if(key==='shoot'){busyUntil=t+1000;playerPose='shoot';oppPose='neutral';audio('shoot');setTimeout(()=>{if(mode!=='game')return;if(Math.random()<.65){p+=3;state='top';playerPose='top';oppPose='bottom';msg('TAKEDOWN! +3');audio('score');pinAt=performance.now()+1000;}else{msg('SHOT BLOCKED!');playerPose='neutral';}busyUntil=performance.now()+350;nextAttack=performance.now()+2400;},480);}
  else if(key==='defend'){threatUntil=0;busyUntil=t+700;playerPose='defend';oppPose='shoot';msg('SPRAWL!');audio('defend');setTimeout(()=>{if(mode!=='game')return;playerPose=oppPose='neutral';nextAttack=performance.now()+2200;},650);}
- else if(key==='escape'){busyUntil=t+700;playerPose='bottom';msg('ESCAPE! +1');audio('escape');setTimeout(()=>{if(mode!=='game')return;p+=1;state='neutral';playerPose=oppPose='neutral';groundUntil=0;nextAttack=performance.now()+2200;},520);}
+ else if(key==='escape'){if(t>=groundUntil)return;groundUntil=0;busyUntil=t+700;playerPose='bottom';msg('ESCAPE! +1');audio('escape');setTimeout(()=>{if(mode!=='game')return;p+=1;state='neutral';playerPose=oppPose='neutral';nextAttack=performance.now()+2200;},520);}
 }
 function update(dt,t){if(mode!=='game')return;clock+=dt;while(clock>=1000){clock-=1000;remaining--;if(remaining<=0){over(p>o?'win':p<o?'lose':'draw');return;}}
- if(state==='neutral'&&t>busyUntil){if(threatUntil&&t>threatUntil){threatUntil=0;state='bottom';playerPose='bottom';oppPose='top';o+=3;groundUntil=t+4600;msg('RIVAL TAKEDOWN! +3');audio('score');}else if(!threatUntil&&t>nextAttack){threatUntil=t+1400;oppPose='shoot';msg('DEFEND!');}}
- if(state==='top'&&pinAt&&t>=pinAt){pinAt=0;over('win',true);}
- if(state==='bottom'&&groundUntil&&t>groundUntil){groundUntil=0;over('lose',true);}
+ if(state==='neutral'&&t>busyUntil){if(threatUntil&&t>threatUntil){threatUntil=0;state='bottom';playerPose='bottom';oppPose='top';o+=3;groundUntil=t+1400;msg('RIVAL TAKEDOWN! +3');audio('score');}else if(!threatUntil&&t>nextAttack){threatUntil=t+1400;oppPose='shoot';msg('DEFEND!');}}
+ if(state==='top'&&pinAt&&t>=pinAt){pinAt=0;if(Math.random()<RIVAL_ESCAPE_CHANCE){o++;state='neutral';playerPose=oppPose='neutral';nextAttack=t+2200;msg('RIVAL ESCAPE! +1');audio('escape');}else over('win',true);}
+ if(state==='bottom'&&groundUntil&&t>=groundUntil){groundUntil=0;over('lose',true);}
 }
 function draw(t){ctx.clearRect(0,0,960,540);drawImg('arena',0,0,960,540);
  if(mode==='title'){rect(0,0,960,540,'#06142cc9');text('SPRINGBORO WRESTLING',480,130,31,'#b6d8ff');text('PANTHER',480,231,84);text('TAKEDOWN',480,316,84);text('LIGHTNING FAST TAKEDOWN!',480,369,27,'#ffd94d');rect(365,391,230,62,'#146bd0');text('▶ PLAY',480,434,37);text('Supported by Lightning Landscaping',480,491,18,'#e6edfa');text('Created by Sabras Software — Sabras.io',480,521,16,'#a9cee9');return;}
