@@ -3,6 +3,7 @@ import {addArena,button,label,safeSound,C} from './Shared';
 import {MATCH_SECONDS,TAKEDOWN_POINTS,ESCAPE_POINTS,ATTACK_COOLDOWN_MS,actionsFor,decideWinner,type Position,type Action} from './rules';
 
 const RIVAL_ESCAPE_CHANCE = .4;
+const PLAYER_ESCAPE_FAILURE_CHANCE = .12;
 const RIVAL_QUICK_OPENING_CHANCE = .3;
 const RIVAL_QUICK_AFTER_ESCAPE_CHANCE = .7;
 const RIVAL_QUICK_ATTACK_DELAY_MS = 500;
@@ -40,11 +41,12 @@ export class MatchScene extends Phaser.Scene{
  }
  private startThreat(){if(this.finished||this.busy||this.state!=='neutral'||this.threat)return;this.threat=true;this.defenseReady=false;this.nextAttack=this.time.now+99999;this.pose('neutral','shoot');this.hintLabel.setText('RIVAL SHOOTS! TAP DEFEND!');this.flashText('DEFEND!',C.gold);this.refresh();this.time.delayedCall(1100,()=>{if(this.finished||!this.threat)return;this.threat=false;this.busy=true;this.pose('bottom','top');this.playerSprite.setPosition(389,350);this.opponentSprite.setPosition(470,325);this.rival+=TAKEDOWN_POINTS;this.state='playerBottom';this.flashText('RIVAL TAKEDOWN! +3','#ff9da7');safeSound(this,'score');this.groundUntil=this.time.now+1400;this.hintLabel.setText('TAP ESCAPE TO GET FREE!');this.busy=false;this.refresh();});}
  private defend(){this.threat=false;this.busy=true;this.pose('defend','shoot');this.flashText('SPRAWL!','#9be2ff');safeSound(this,'defend');this.playerSprite.setPosition(439,317);this.opponentSprite.setPosition(536,330);this.refresh();this.time.delayedCall(750,()=>this.setNeutral());}
- private escape(){if(this.time.now<this.cooldownUntil||this.time.now>=this.groundUntil)return;this.groundUntil=Number.POSITIVE_INFINITY;this.busy=true;this.pose('bottom','top');this.hintLabel.setText('STAND UP!');this.refresh();safeSound(this,'escape');this.tweens.add({targets:this.playerSprite,x:315,y:300,duration:430});this.time.delayedCall(500,()=>{if(this.finished)return;this.player+=ESCAPE_POINTS;this.flashText('ESCAPE! +1');safeSound(this,'score');this.setNeutral();});}
+ private escape(){if(this.time.now<this.cooldownUntil||this.time.now>=this.groundUntil)return;if(Math.random()<PLAYER_ESCAPE_FAILURE_CHANCE){this.rivalPin();return;}this.groundUntil=Number.POSITIVE_INFINITY;this.busy=true;this.pose('bottom','top');this.hintLabel.setText('STAND UP!');this.refresh();safeSound(this,'escape');this.tweens.add({targets:this.playerSprite,x:315,y:300,duration:430});this.time.delayedCall(500,()=>{if(this.finished)return;this.player+=ESCAPE_POINTS;this.flashText('ESCAPE! +1');safeSound(this,'score');this.setNeutral();});}
+ private rivalPin(){this.busy=true;this.groundUntil=Number.POSITIVE_INFINITY;this.refresh();this.flashText('RIVAL PIN!','#ffb6b6');this.time.delayedCall(600,()=>this.finish(true,'lose'));}
  private finish(pin=false,winner?:'win'|'lose'){if(this.finished)return;this.finished=true;this.scene.start('Result',{result:winner??decideWinner(this.player,this.rival),player:this.player,opponent:this.rival,pin});}
  update(){if(this.finished)return;
  if(this.state==='neutral'&&!this.busy&&!this.threat&&this.time.now>this.nextAttack)this.startThreat();
  if(this.state==='playerTop'&&this.time.now>this.pinAt){this.pinAt=Number.POSITIVE_INFINITY;if(Math.random()<RIVAL_ESCAPE_CHANCE){this.rival+=ESCAPE_POINTS;this.flashText('RIVAL ESCAPE! +1','#ff9da7');safeSound(this,'escape');this.setNeutral(true);}else{this.flashText('PIN! PANTHERS WIN!');safeSound(this,'victory');this.time.delayedCall(900,()=>this.finish(true,'win'));}}
- if(this.state==='playerBottom'&&this.time.now>=this.groundUntil){this.busy=true;this.refresh();this.flashText('RIVAL PIN!','#ffb6b6');this.time.delayedCall(600,()=>this.finish(true,'lose'));this.groundUntil=Number.POSITIVE_INFINITY;}
+ if(this.state==='playerBottom'&&this.time.now>=this.groundUntil)this.rivalPin();
  }
 }

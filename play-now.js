@@ -2,6 +2,7 @@
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const images={}, sounds={};
 const RIVAL_ESCAPE_CHANCE=.4;
+const PLAYER_ESCAPE_FAILURE_CHANCE=.12;
 const RIVAL_QUICK_OPENING_CHANCE=.3, RIVAL_QUICK_AFTER_ESCAPE_CHANCE=.7, RIVAL_QUICK_ATTACK_DELAY_MS=500;
 function rivalAttackDelay(quickChance,normalDelay){return Math.random()<quickChance?RIVAL_QUICK_ATTACK_DELAY_MS:normalDelay;}
 for(const color of ['blue','red']) for(const pose of ['neutral','shoot','defend','top','bottom','victory']){const k=`${color}-${pose}`;images[k]=new Image();images[k].src=`./public/assets/art/${k}.png`;}
@@ -23,7 +24,7 @@ function available(key,t){return mode==='game'&&t>busyUntil&&(key==='shoot'?stat
 function act(key){const t=performance.now();if(mode!=='game'){if(mode==='title'||mode==='win'||mode==='lose'||mode==='draw')reset();return;}if(!available(key,t))return;
  if(key==='shoot'){busyUntil=t+1000;playerPose='shoot';oppPose='neutral';audio('shoot');setTimeout(()=>{if(mode!=='game')return;if(Math.random()<.65){p+=3;state='top';playerPose='top';oppPose='bottom';msg('TAKEDOWN! +3');audio('score');pinAt=performance.now()+1000;}else{msg('SHOT BLOCKED!');playerPose='neutral';}busyUntil=performance.now()+350;nextAttack=performance.now()+2400;},480);}
  else if(key==='defend'){threatUntil=0;busyUntil=t+700;playerPose='defend';oppPose='shoot';msg('SPRAWL!');audio('defend');setTimeout(()=>{if(mode!=='game')return;playerPose=oppPose='neutral';nextAttack=performance.now()+2200;},650);}
- else if(key==='escape'){if(t>=groundUntil)return;groundUntil=0;busyUntil=t+700;playerPose='bottom';msg('ESCAPE! +1');audio('escape');setTimeout(()=>{if(mode!=='game')return;p+=1;state='neutral';playerPose=oppPose='neutral';nextAttack=performance.now()+2200;},520);}
+ else if(key==='escape'){if(t>=groundUntil)return;if(Math.random()<PLAYER_ESCAPE_FAILURE_CHANCE){groundUntil=0;over('lose',true);return;}groundUntil=0;busyUntil=t+700;playerPose='bottom';msg('ESCAPE! +1');audio('escape');setTimeout(()=>{if(mode!=='game')return;p+=1;state='neutral';playerPose=oppPose='neutral';nextAttack=performance.now()+2200;},520);}
 }
 function update(dt,t){if(mode!=='game')return;clock+=dt;while(clock>=1000){clock-=1000;remaining--;if(remaining<=0){over(p>o?'win':p<o?'lose':'draw');return;}}
  if(state==='neutral'&&t>busyUntil){if(threatUntil&&t>threatUntil){threatUntil=0;state='bottom';playerPose='bottom';oppPose='top';o+=3;groundUntil=t+1400;msg('RIVAL TAKEDOWN! +3');audio('score');}else if(!threatUntil&&t>nextAttack){threatUntil=t+1400;oppPose='shoot';msg('DEFEND!');}}

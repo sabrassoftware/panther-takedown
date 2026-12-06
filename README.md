@@ -24,7 +24,7 @@ npm run preview
 - **DEFEND** (keyboard **↑**): sprawl when the rival telegraphs an attack.
 - The rival sometimes attacks quickly at the start, and is more likely to attack quickly after escaping. You can still shoot first.
 - **ESCAPE** (keyboard **→**): stand up from bottom position to score **1**.
-- A successful takedown puts you in top control and triggers an arcade-fast pin opportunity, but the rival may escape for 1 point. If taken down yourself, start an escape within 1.4 seconds to avoid a pin.
+- A successful takedown puts you in top control and triggers an arcade-fast pin opportunity, but the rival may escape for 1 point. If taken down yourself, start an escape within 1.4 seconds; a failed escape results in a pin.
 - Highest points after 45 seconds wins; a pin wins immediately.
 
 This is a **simplified arcade interpretation** of American scholastic wrestling, **not** a regulation rules simulation. Timing and the automatic pin transitions are intentionally forgiving for young casual players.
