@@ -7,10 +7,10 @@ import ts from 'typescript';
 const source=fs.readFileSync(new URL('../src/game/MatchScene.ts',import.meta.url),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
 const exports={};
-const random={value:0};
-vm.runInNewContext(compiled,{exports,Math:{random:()=>random.value},require(name){
- if(name==='phaser')return {default:{Scene:class {}}};
- if(name==='./Shared')return {safeSound(){},C:{gold:'#fff'}};
+const random={value:0,values:[]};
+vm.runInNewContext(compiled,{exports,Math:{random:()=>random.values.length?random.values.shift():random.value},require(name){
+ if(name==='phaser')return {default:{Scene:class {},Math:{Between:()=>2000}}};
+ if(name==='./Shared')return {safeSound(){},addArena(){},label(){return {};},button(){return {};},C:{gold:'#fff'}};
  if(name==='./rules')return {TAKEDOWN_POINTS:3,ESCAPE_POINTS:1};
  throw new Error(`Unexpected import: ${name}`);
 }});
@@ -141,5 +141,48 @@ test('standalone rival escapes or is pinned at the same threshold',()=>{
   assert.equal(vm.runInContext('o',context),escaped?1:0);
   assert.equal(vm.runInContext('state',context),escaped?'neutral':'top');
   assert.equal(vm.runInContext('mode',context),escaped?'game':'win');
+ }
+});
+
+test('rival has a 30% chance to attack early at the start',()=>{
+ for(const [roll,delay] of [[0.2999,500],[0.3,2400]]){
+  random.value=roll;
+  const image={setDisplaySize(){return this;}};
+  const shape={setStrokeStyle(){return this;}};
+  const scene={time:{now:1000,addEvent(){}},add:{rectangle:()=>shape,image:()=>image},input:{keyboard:null},refresh(){}};
+  match.create.call(scene);
+  assert.equal(scene.nextAttack,1000+delay);
+  let attacks=0;
+  scene.startThreat=()=>attacks++;
+  scene.time.now=1000+delay+1;
+  match.update.call(scene);
+  assert.equal(attacks,1);
+ }
+});
+
+test('rival has a 70% chance to attack early after escaping',()=>{
+ for(const [roll,delay] of [[0.6999,500],[0.7,2000]]){
+  random.values=[0,roll];
+  const sprite={setPosition(){},setAngle(){}};
+  const scene={finished:false,state:'playerTop',rival:0,pinAt:1000,time:{now:1001},
+   playerSprite:sprite,opponentSprite:sprite,pose(){},refresh(){},flashText(){},hintLabel:{setText(){}}};
+  scene.setNeutral=match.setNeutral.bind(scene);
+  match.update.call(scene);
+  assert.equal(scene.state,'neutral');
+  assert.equal(scene.rival,1);
+  assert.equal(scene.nextAttack,1001+delay);
+ }
+});
+
+test('standalone uses the same early attack chances',()=>{
+ for(const [roll,delay] of [[0.2999,500],[0.3,2200]]){
+  const {context}=previewAfterTakedown();
+  vm.runInContext(`Math.random=()=>${roll};reset()`,context);
+  assert.equal(vm.runInContext('nextAttack',context),1000+delay);
+ }
+ for(const [roll,delay] of [[0.6999,500],[0.7,2200]]){
+  const {context}=previewAfterTakedown();
+  vm.runInContext(`mode='game';state='top';pinAt=1000;let rolls=[0,${roll}];Math.random=()=>rolls.shift();update(0,1001)`,context);
+  assert.equal(vm.runInContext('nextAttack',context),1001+delay);
  }
 });

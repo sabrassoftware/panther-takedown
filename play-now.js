@@ -2,6 +2,8 @@
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const images={}, sounds={};
 const RIVAL_ESCAPE_CHANCE=.4;
+const RIVAL_QUICK_OPENING_CHANCE=.3, RIVAL_QUICK_AFTER_ESCAPE_CHANCE=.7, RIVAL_QUICK_ATTACK_DELAY_MS=500;
+function rivalAttackDelay(quickChance,normalDelay){return Math.random()<quickChance?RIVAL_QUICK_ATTACK_DELAY_MS:normalDelay;}
 for(const color of ['blue','red']) for(const pose of ['neutral','shoot','defend','top','bottom','victory']){const k=`${color}-${pose}`;images[k]=new Image();images[k].src=`./public/assets/art/${k}.png`;}
 images['blue-defeat']=new Image();images['blue-defeat'].src='./public/assets/art/blue-defeat.png';
 images.arena=new Image();images.arena.src='./public/assets/art/arena.png';
@@ -15,7 +17,7 @@ function text(s,x,y,size=25,color='white',align='center'){ctx.save();ctx.font=`9
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
 function drawImg(key,x,y,w,h){const a=images[key];if(!a?.complete||!a.naturalWidth)return;ctx.drawImage(a,x,y,w,h);}
 function msg(s){message=s;messageUntil=performance.now()+1100;}
-function reset(){mode='game';state='neutral';p=0;o=0;remaining=45;clock=0;nextAttack=performance.now()+2200;threatUntil=0;busyUntil=0;pinAt=0;groundUntil=0;playerPose='neutral';oppPose='neutral';message='';pin=false;audio('whistle');}
+function reset(){mode='game';state='neutral';p=0;o=0;remaining=45;clock=0;nextAttack=performance.now()+rivalAttackDelay(RIVAL_QUICK_OPENING_CHANCE,2200);threatUntil=0;busyUntil=0;pinAt=0;groundUntil=0;playerPose='neutral';oppPose='neutral';message='';pin=false;audio('whistle');}
 function over(result,wasPin=false){mode=result;pin=wasPin;audio(result==='win'?'victory':'lose');}
 function available(key,t){return mode==='game'&&t>busyUntil&&(key==='shoot'?state==='neutral'&&!threatUntil:key==='defend'?state==='neutral'&&!!threatUntil:state==='bottom');}
 function act(key){const t=performance.now();if(mode!=='game'){if(mode==='title'||mode==='win'||mode==='lose'||mode==='draw')reset();return;}if(!available(key,t))return;
@@ -25,7 +27,7 @@ function act(key){const t=performance.now();if(mode!=='game'){if(mode==='title'|
 }
 function update(dt,t){if(mode!=='game')return;clock+=dt;while(clock>=1000){clock-=1000;remaining--;if(remaining<=0){over(p>o?'win':p<o?'lose':'draw');return;}}
  if(state==='neutral'&&t>busyUntil){if(threatUntil&&t>threatUntil){threatUntil=0;state='bottom';playerPose='bottom';oppPose='top';o+=3;groundUntil=t+1400;msg('RIVAL TAKEDOWN! +3');audio('score');}else if(!threatUntil&&t>nextAttack){threatUntil=t+1400;oppPose='shoot';msg('DEFEND!');}}
- if(state==='top'&&pinAt&&t>=pinAt){pinAt=0;if(Math.random()<RIVAL_ESCAPE_CHANCE){o++;state='neutral';playerPose=oppPose='neutral';nextAttack=t+2200;msg('RIVAL ESCAPE! +1');audio('escape');}else over('win',true);}
+ if(state==='top'&&pinAt&&t>=pinAt){pinAt=0;if(Math.random()<RIVAL_ESCAPE_CHANCE){o++;state='neutral';playerPose=oppPose='neutral';nextAttack=t+rivalAttackDelay(RIVAL_QUICK_AFTER_ESCAPE_CHANCE,2200);msg('RIVAL ESCAPE! +1');audio('escape');}else over('win',true);}
  if(state==='bottom'&&groundUntil&&t>=groundUntil){groundUntil=0;over('lose',true);}
 }
 function draw(t){ctx.clearRect(0,0,960,540);drawImg('arena',0,0,960,540);

@@ -22,6 +22,7 @@ npm run preview
 
 - **SHOOT** (keyboard **↓**): attempt a takedown in neutral. Successful takedowns score **3**.
 - **DEFEND** (keyboard **↑**): sprawl when the rival telegraphs an attack.
+- The rival sometimes attacks quickly at the start, and is more likely to attack quickly after escaping. You can still shoot first.
 - **ESCAPE** (keyboard **→**): stand up from bottom position to score **1**.
 - A successful takedown puts you in top control and triggers an arcade-fast pin opportunity, but the rival may escape for 1 point. If taken down yourself, start an escape within 1.4 seconds to avoid a pin.
 - Highest points after 45 seconds wins; a pin wins immediately.
