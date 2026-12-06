@@ -24,6 +24,7 @@ function matchAfterTakedown(){
   pose(){},flashText(){},refresh(){},playerSprite:sprite,opponentSprite:sprite,
   hintLabel:{setText(){}},tweens:{add(){}},setNeutral(){this.state='neutral';}};
  scene.rivalPin=match.rivalPin.bind(scene);
+ scene.rivalTakedown=match.rivalTakedown.bind(scene);
  match.startThreat.call(scene);
  scene.time.now=2100;
  callbacks.shift().callback();
@@ -44,7 +45,7 @@ test('a rival pin occurs 1.4 seconds after the takedown',()=>{
 
 test('an escape started before the deadline completes without a pin',()=>{
  const {scene,callbacks}=matchAfterTakedown();
- random.value=.12;
+ random.value=.25;
  scene.time.now=3499;
  match.escape.call(scene);
  scene.time.now=3500;
@@ -68,7 +69,7 @@ test('a failed escape immediately triggers one rival pin without scoring',()=>{
  const {scene,callbacks}=matchAfterTakedown();
  let outcome;
  scene.finish=(pin,result)=>{outcome={pin,result};};
- random.value=.1199;
+ random.value=.2499;
  scene.time.now=2200;
  match.escape.call(scene);
  assert.equal(scene.busy,true);
@@ -101,7 +102,7 @@ test('standalone preview permits an escape started before the 1.4-second deadlin
  const {context,callbacks,clock}=previewAfterTakedown();
  assert.equal(vm.runInContext('groundUntil',context),2400);
  clock.now=2399;
- vm.runInContext("Math.random=()=>.12;act('escape');update(0,2400)",context);
+ vm.runInContext("Math.random=()=>.25;act('escape');update(0,2400)",context);
  assert.equal(vm.runInContext('mode',context),'game');
  assert.equal(callbacks[0].delay,520);
  callbacks[0].callback();
@@ -119,11 +120,42 @@ test('standalone preview pins at the 1.4-second deadline',()=>{
 test('standalone failed escape immediately ends in a pin without scoring',()=>{
  const {context,callbacks,clock}=previewAfterTakedown();
  clock.now=1100;
- vm.runInContext("Math.random=()=>.1199;act('escape')",context);
+ vm.runInContext("Math.random=()=>.2499;act('escape')",context);
  assert.equal(vm.runInContext('mode',context),'lose');
  assert.equal(vm.runInContext('pin',context),true);
  assert.equal(vm.runInContext('p',context),0);
  assert.equal(callbacks.length,0);
+});
+
+test('defending fails 25% of the time',()=>{
+ for(const [roll,failed] of [[.2499,true],[.25,false]]){
+  random.value=roll;
+  const callbacks=[];
+  const sprite={setPosition(){}};
+  const scene={finished:false,state:'neutral',threat:false,busy:false,rival:0,time:{now:1000,delayedCall(delay,callback){callbacks.push({delay,callback});}},
+   playerSprite:sprite,opponentSprite:sprite,pose(){},flashText(){},refresh(){},hintLabel:{setText(){}}};
+  scene.rivalTakedown=match.rivalTakedown.bind(scene);
+  match.startThreat.call(scene);
+  match.defend.call(scene);
+  assert.equal(scene.rival,failed?3:0);
+  assert.equal(scene.state,failed?'playerBottom':'neutral');
+  assert.deepEqual(callbacks.map(({delay})=>delay),failed?[1100]:[1100,750]);
+  if(failed){
+   callbacks[0].callback();
+   assert.equal(scene.rival,3);
+  }
+ }
+});
+
+test('standalone defending fails 25% of the time',()=>{
+ for(const [roll,failed] of [[.2499,true],[.25,false]]){
+  const {context,callbacks,clock}=previewAfterTakedown();
+  clock.now=1100;
+  vm.runInContext(`state='neutral';o=0;threatUntil=2000;Math.random=()=>${roll};act('defend')`,context);
+  assert.equal(vm.runInContext('o',context),failed?3:0);
+  assert.equal(vm.runInContext('state',context),failed?'bottom':'neutral');
+  assert.equal(callbacks.length,failed?0:1);
+ }
 });
 
 test('shots succeed below 65% and are blocked at the threshold',()=>{
